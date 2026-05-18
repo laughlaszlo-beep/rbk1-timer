@@ -68,7 +68,11 @@
     }
 
     input, select {
+      display: block;
       width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      box-sizing: border-box;
       border: 1px solid var(--line);
       border-radius: 16px;
       padding: 15px 16px;
@@ -76,6 +80,24 @@
       background: #fffefa;
       color: var(--text);
       outline: none;
+      appearance: none;
+      -webkit-appearance: none;
+    }
+
+    input[type="time"] {
+      min-height: 52px;
+      line-height: 1.2;
+      overflow: hidden;
+    }
+
+    input[type="time"]::-webkit-date-and-time-value {
+      text-align: left;
+    }
+
+    input[type="time"]::-webkit-calendar-picker-indicator {
+      margin: 0;
+      padding: 0;
+      opacity: 0.7;
     }
 
     input:focus, select:focus {
@@ -210,6 +232,34 @@
     .message.show { display: block; }
     .message.warn { background: #fff0df; color: var(--warn); border: 1px solid #edc79f; }
     .message.danger { background: #fff0ee; color: var(--danger); border: 1px solid #edb8b0; }
+  @media (max-width: 430px) {
+      body {
+        padding: 12px;
+        align-items: flex-start;
+      }
+
+      .app {
+        border-radius: 24px;
+        padding: 18px;
+      }
+
+      h1 {
+        font-size: 24px;
+      }
+
+      input, select {
+        font-size: 16px;
+        padding: 14px;
+      }
+
+      .quick-buttons {
+        gap: 6px;
+      }
+
+      button {
+        padding: 11px 6px;
+      }
+    }
   </style>
 </head>
 <body>
