@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RBK-1 予約サポート</title>
+  <style>
+    :root {
+      --bg: #f6f1e8;
+      --card: #fffdf8;
+      --text: #2b241b;
+      --muted: #74695b;
+      --accent: #b76e34;
+      --accent-dark: #8f4f21;
+      --line: #e5d7c3;
+      --soft: #f3e6d2;
+      --success: #24694b;
+      --warn: #a45022;
+      --danger: #a43d30;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top, #fff8ec 0%, var(--bg) 55%, #ece1d1 100%);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 480px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 28px;
+      padding: 24px;
+      box-shadow: 0 22px 55px rgba(70, 48, 23, 0.14);
+    }
+
+    .eyebrow {
+      color: var(--accent-dark);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      margin-bottom: 8px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 27px;
+      line-height: 1.25;
+      letter-spacing: -0.04em;
+    }
+
+    .field { margin-top: 18px; }
+
+    label {
+      display: block;
+      font-weight: 800;
+      font-size: 14px;
+      margin-bottom: 8px;
+    }
+
+    input, select {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 15px 16px;
+      font-size: 18px;
+      background: #fffefa;
+      color: var(--text);
+      outline: none;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 4px rgba(183, 110, 52, 0.14);
+    }
+
+    .hint {
+      margin-top: 7px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .quick-buttons {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    button {
+      border: 0;
+      border-radius: 999px;
+      padding: 12px 8px;
+      font-weight: 800;
+      cursor: pointer;
+      background: var(--soft);
+      color: var(--text);
+      transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
+    }
+
+    button.primary {
+      width: 100%;
+      margin-top: 22px;
+      padding: 16px;
+      background: var(--accent);
+      color: white;
+      font-size: 16px;
+      box-shadow: 0 12px 28px rgba(183, 110, 52, 0.24);
+    }
+
+    button:active { transform: translateY(1px) scale(0.99); }
+
+    button.primary.calculating {
+      filter: brightness(1.08);
+      box-shadow: 0 0 0 5px rgba(183, 110, 52, 0.18), 0 12px 28px rgba(183, 110, 52, 0.24);
+    }
+
+    .time-summary {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .time-summary div {
+      padding: 13px 14px;
+      border-radius: 16px;
+      background: #f8efe0;
+      border: 1px solid var(--line);
+    }
+
+    .time-summary span {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+
+    .time-summary strong {
+      display: block;
+      color: var(--text);
+      font-size: 18px;
+      line-height: 1.3;
+    }
+
+    .result {
+      margin-top: 18px;
+      padding: 20px;
+      border-radius: 22px;
+      background: #fff4df;
+      border: 1px solid #ead1ae;
+      display: none;
+      text-align: center;
+      transition: box-shadow 0.2s ease, transform 0.2s ease, background 0.2s ease;
+    }
+
+    .result.show { display: block; }
+
+    .result.flash { animation: flashResult 0.75s ease; }
+
+    @keyframes flashResult {
+      0% { transform: scale(1); box-shadow: 0 0 0 rgba(36, 105, 75, 0); }
+      35% { transform: scale(1.015); box-shadow: 0 0 0 7px rgba(36, 105, 75, 0.16); background: #fff8e9; }
+      100% { transform: scale(1); box-shadow: 0 0 0 rgba(36, 105, 75, 0); }
+    }
+
+    .result-label {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 800;
+      margin-bottom: 7px;
+    }
+
+    .result-time {
+      font-size: clamp(68px, 17vw, 88px);
+      line-height: 1;
+      font-weight: 900;
+      letter-spacing: -0.06em;
+      color: var(--success);
+    }
+
+    .result-action {
+      margin-top: 8px;
+      color: var(--success);
+      font-size: 13px;
+      font-weight: 800;
+      line-height: 1.5;
+    }
+
+    .message {
+      margin-top: 14px;
+      padding: 13px 14px;
+      border-radius: 16px;
+      font-size: 13px;
+      line-height: 1.65;
+      display: none;
+    }
+
+    .message.show { display: block; }
+    .message.warn { background: #fff0df; color: var(--warn); border: 1px solid #edc79f; }
+    .message.danger { background: #fff0ee; color: var(--danger); border: 1px solid #edb8b0; }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <section>
+      <div class="eyebrow">RÉCOLTE RBK-1 TIMER</div>
+      <h1>予約に入れる時間を<br />かんたん計算</h1>
+    </section>
+
+    <section class="field">
+      <label for="finishTime">焼き上がってほしい時刻</label>
+      <input id="finishTime" type="time" value="07:00" />
+      <div class="quick-buttons">
+        <button type="button" data-finish="06:30">6:30</button>
+        <button type="button" data-finish="07:00">7:00</button>
+        <button type="button" data-finish="07:30">7:30</button>
+        <button type="button" data-finish="08:00">8:00</button>
+      </div>
+    </section>
+
+    <section class="field">
+      <label for="menu">使用するMenu</label>
+      <select id="menu">
+        <option value="01" selected>Menu 01 食パン：約3時間48分</option>
+        <option value="03">Menu 03 早焼き：約2時間33分</option>
+        <option value="04">Menu 04 全粒粉パン：約4時間8分</option>
+        <option value="05">Menu 05 米粉パン：約2時間25分</option>
+        <option value="06">Menu 06 フランスパン風：約4時間48分</option>
+        <option value="02">Menu 02 アレンジ食パン：約3時間48分（予約不可）</option>
+        <option value="other">その他・手入力</option>
+      </select>
+    </section>
+
+    <section id="manualDuration" class="field" style="display: none;">
+      <label for="duration">所要時間を手入力</label>
+      <input id="duration" type="time" value="03:48" />
+      <p class="hint">例：3時間48分なら 03:48</p>
+    </section>
+
+    <div class="time-summary" id="timeSummary">
+      <div>
+        <span>現在時刻</span>
+        <strong id="nowDisplay">--:--</strong>
+      </div>
+      <div>
+        <span>焼き上がり予定</span>
+        <strong id="finishDisplay">--</strong>
+      </div>
+    </div>
+
+    <button class="primary" type="button" id="calcButton">予約時間を計算する</button>
+
+    <div id="warning" class="message warn"></div>
+    <div id="danger" class="message danger"></div>
+
+    <section id="result" class="result" aria-live="polite">
+      <div class="result-label">これをRBK-1本体に入力</div>
+      <div id="resultTime" class="result-time">--:--</div>
+      <div class="result-action">「予約」→「時」「分」でこの時間に合わせる</div>
+    </section>
+  </main>
+
+  <script>
+    const menus = {
+      "01": { name: "食パン", minutes: 3 * 60 + 48, reservable: true },
+      "02": { name: "アレンジ食パン", minutes: 3 * 60 + 48, reservable: false },
+      "03": { name: "早焼き", minutes: 2 * 60 + 33, reservable: true },
+      "04": { name: "全粒粉パン", minutes: 4 * 60 + 8, reservable: true },
+      "05": { name: "米粉パン", minutes: 2 * 60 + 25, reservable: true },
+      "06": { name: "フランスパン風", minutes: 4 * 60 + 48, reservable: true }
+    };
+
+    const finishTimeInput = document.getElementById("finishTime");
+    const menuInput = document.getElementById("menu");
+    const durationInput = document.getElementById("duration");
+    const manualDuration = document.getElementById("manualDuration");
+    const calcButton = document.getElementById("calcButton");
+    const result = document.getElementById("result");
+    const resultTime = document.getElementById("resultTime");
+    const nowDisplay = document.getElementById("nowDisplay");
+    const finishDisplay = document.getElementById("finishDisplay");
+    const warning = document.getElementById("warning");
+    const danger = document.getElementById("danger");
+    const quickButtons = document.querySelectorAll("[data-finish]");
+
+    function pad(number) {
+      return String(number).padStart(2, "0");
+    }
+
+    function minutesToTime(totalMinutes) {
+      const h = Math.floor(totalMinutes / 60);
+      const m = totalMinutes % 60;
+      return `${h}:${pad(m)}`;
+    }
+
+    function getManualDurationMinutes() {
+      const [h, m] = durationInput.value.split(":").map(Number);
+      return h * 60 + m;
+    }
+
+    function getFinishInfo(now = new Date()) {
+      const [finishHour, finishMinute] = finishTimeInput.value.split(":").map(Number);
+      const finish = new Date(now);
+      finish.setHours(finishHour, finishMinute, 0, 0);
+
+      let dayLabel = "今日";
+      if (finish <= now) {
+        finish.setDate(finish.getDate() + 1);
+        dayLabel = "明日";
+      }
+
+      const minutesUntilFinish = Math.round((finish - now) / 60000);
+      return { now, finish, dayLabel, minutesUntilFinish };
+    }
+
+    function updateTimeSummary(info) {
+      nowDisplay.textContent = `${pad(info.now.getHours())}:${pad(info.now.getMinutes())}`;
+      finishDisplay.textContent = `${info.dayLabel} ${pad(info.finish.getHours())}:${pad(info.finish.getMinutes())}`;
+    }
+
+    function showButtonFeedback() {
+      calcButton.classList.add("calculating");
+      calcButton.textContent = "計算しました";
+
+      window.setTimeout(() => {
+        calcButton.classList.remove("calculating");
+        calcButton.textContent = "予約時間を再計算する";
+      }, 700);
+    }
+
+    function flashResult() {
+      result.classList.remove("flash");
+      void result.offsetWidth;
+      result.classList.add("flash");
+    }
+
+    function clearMessages() {
+      warning.className = "message warn";
+      danger.className = "message danger";
+      warning.textContent = "";
+      danger.textContent = "";
+      result.classList.remove("show");
+    }
+
+    function calculate() {
+      clearMessages();
+
+      const selectedMenu = menuInput.value;
+      const menu = menus[selectedMenu];
+      const durationMinutes = selectedMenu === "other" ? getManualDurationMinutes() : menu.minutes;
+      const finishInfo = getFinishInfo();
+      const minutesUntilFinish = finishInfo.minutesUntilFinish;
+      const maxReservationMinutes = 13 * 60;
+
+      updateTimeSummary(finishInfo);
+      showButtonFeedback();
+
+      if (menu && !menu.reservable) {
+        danger.textContent = "このMenuは本体の予約対象外です。";
+        danger.classList.add("show");
+        return;
+      }
+
+      if (minutesUntilFinish > maxReservationMinutes) {
+        danger.textContent = `${finishInfo.dayLabel} ${pad(finishInfo.finish.getHours())}:${pad(finishInfo.finish.getMinutes())} は現在から${minutesToTime(minutesUntilFinish)}後です。予約上限13:00を超えています。`;
+        danger.classList.add("show");
+        return;
+      }
+
+      if (minutesUntilFinish < durationMinutes) {
+        danger.textContent = `所要時間${minutesToTime(durationMinutes)}に対して、希望時刻まで${minutesToTime(minutesUntilFinish)}しかありません。`;
+        danger.classList.add("show");
+        return;
+      }
+
+      resultTime.textContent = minutesToTime(minutesUntilFinish);
+      result.classList.add("show");
+      flashResult();
+
+      if (minutesUntilFinish % 10 !== 0) {
+        warning.textContent = "分の長押しは10分単位です。最後は短押しで合わせてください。";
+        warning.classList.add("show");
+      }
+    }
+
+    function runTests() {
+      console.assert(pad(7) === "07", "pad: 1桁は0埋めされる");
+      console.assert(pad(12) === "12", "pad: 2桁はそのまま");
+      console.assert(minutesToTime(0) === "0:00", "minutesToTime: 0分");
+      console.assert(minutesToTime(65) === "1:05", "minutesToTime: 65分");
+      console.assert(minutesToTime(780) === "13:00", "minutesToTime: 13時間");
+
+      const originalFinishTime = finishTimeInput.value;
+      finishTimeInput.value = "07:00";
+
+      const morning = new Date("2026-01-01T06:00:00");
+      const morningInfo = getFinishInfo(morning);
+      console.assert(morningInfo.dayLabel === "今日", "getFinishInfo: 未来の時刻は今日");
+      console.assert(morningInfo.minutesUntilFinish === 60, "getFinishInfo: 06:00から07:00は60分後");
+
+      const evening = new Date("2026-01-01T18:55:00");
+      const eveningInfo = getFinishInfo(evening);
+      console.assert(eveningInfo.dayLabel === "明日", "getFinishInfo: 過去の時刻は明日扱い");
+      console.assert(eveningInfo.minutesUntilFinish === 725, "getFinishInfo: 18:55から翌07:00は725分後");
+
+      finishTimeInput.value = originalFinishTime;
+    }
+
+    menuInput.addEventListener("change", () => {
+      manualDuration.style.display = menuInput.value === "other" ? "block" : "none";
+      calculate();
+    });
+
+    quickButtons.forEach((button) => {
+      button.addEventListener("click", () => {
+        finishTimeInput.value = button.dataset.finish;
+        calculate();
+      });
+    });
+
+    finishTimeInput.addEventListener("change", calculate);
+    durationInput.addEventListener("change", calculate);
+    calcButton.addEventListener("click", calculate);
+
+    runTests();
+    calculate();
+  </script>
+</body>
+</html>
