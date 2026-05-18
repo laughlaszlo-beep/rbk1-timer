@@ -105,12 +105,7 @@
       box-shadow: 0 0 0 4px rgba(183, 110, 52, 0.14);
     }
 
-    .hint {
-      margin-top: 7px;
-      color: var(--muted);
-      font-size: 12px;
-      line-height: 1.5;
-    }
+    
 
     .quick-buttons {
       display: grid;
@@ -149,16 +144,27 @@
 
     .time-summary {
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: stretch;
+      gap: 8px;
       margin-top: 18px;
     }
 
-    .time-summary div {
+    .time-card {
       padding: 13px 14px;
       border-radius: 16px;
       background: #f8efe0;
       border: 1px solid var(--line);
+    }
+
+    .operator-label {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--muted);
+      font-size: 24px;
+      font-weight: 900;
+      padding: 0 2px;
     }
 
     .time-summary span {
@@ -220,6 +226,8 @@
       line-height: 1.5;
     }
 
+    
+
     .message {
       margin-top: 14px;
       padding: 13px 14px;
@@ -259,6 +267,18 @@
       button {
         padding: 11px 6px;
       }
+
+      .time-summary {
+        gap: 6px;
+      }
+
+      .time-card {
+        padding: 12px 10px;
+      }
+
+      .operator-label {
+        font-size: 20px;
+      }
     }
   </style>
 </head>
@@ -280,67 +300,46 @@
       </div>
     </section>
 
-    <section class="field">
-      <label for="menu">使用するMenu</label>
-      <select id="menu">
-        <option value="01" selected>Menu 01 食パン：約3時間48分</option>
-        <option value="03">Menu 03 早焼き：約2時間33分</option>
-        <option value="04">Menu 04 全粒粉パン：約4時間8分</option>
-        <option value="05">Menu 05 米粉パン：約2時間25分</option>
-        <option value="06">Menu 06 フランスパン風：約4時間48分</option>
-        <option value="02">Menu 02 アレンジ食パン：約3時間48分（予約不可）</option>
-        <option value="other">その他・手入力</option>
-      </select>
-    </section>
-
-    <section id="manualDuration" class="field" style="display: none;">
-      <label for="duration">所要時間を手入力</label>
-      <input id="duration" type="time" value="03:48" />
-      <p class="hint">例：3時間48分なら 03:48</p>
-    </section>
+    
 
     <div class="time-summary" id="timeSummary">
-      <div>
-        <span>現在時刻</span>
-        <strong id="nowDisplay">--:--</strong>
-      </div>
-      <div>
+      <div class="time-card">
         <span>焼き上がり予定</span>
         <strong id="finishDisplay">--</strong>
       </div>
+      <div class="operator-label">−</div>
+      <div class="time-card">
+        <span>現在時刻</span>
+        <strong id="nowDisplay">--:--</strong>
+      </div>
     </div>
 
-    <button class="primary" type="button" id="calcButton">予約時間を計算する</button>
-
     <div id="warning" class="message warn"></div>
+
     <div id="danger" class="message danger"></div>
 
     <section id="result" class="result" aria-live="polite">
-      <div class="result-label">これをRBK-1本体に入力</div>
+      <div class="result-label">計算結果</div>
       <div id="resultTime" class="result-time">--:--</div>
-      <div class="result-action">「予約」→「時」「分」でこの時間に合わせる</div>
+      <div class="result-action">この時間をRBK-1本体に入力</div>
+      
     </section>
+
+    <button class="primary" type="button" id="calcButton">予約時間を計算する</button>
   </main>
 
   <script>
-    const menus = {
-      "01": { name: "食パン", minutes: 3 * 60 + 48, reservable: true },
-      "02": { name: "アレンジ食パン", minutes: 3 * 60 + 48, reservable: false },
-      "03": { name: "早焼き", minutes: 2 * 60 + 33, reservable: true },
-      "04": { name: "全粒粉パン", minutes: 4 * 60 + 8, reservable: true },
-      "05": { name: "米粉パン", minutes: 2 * 60 + 25, reservable: true },
-      "06": { name: "フランスパン風", minutes: 4 * 60 + 48, reservable: true }
-    };
+    
 
     const finishTimeInput = document.getElementById("finishTime");
-    const menuInput = document.getElementById("menu");
-    const durationInput = document.getElementById("duration");
-    const manualDuration = document.getElementById("manualDuration");
+    
     const calcButton = document.getElementById("calcButton");
     const result = document.getElementById("result");
     const resultTime = document.getElementById("resultTime");
+    
     const nowDisplay = document.getElementById("nowDisplay");
     const finishDisplay = document.getElementById("finishDisplay");
+    
     const warning = document.getElementById("warning");
     const danger = document.getElementById("danger");
     const quickButtons = document.querySelectorAll("[data-finish]");
@@ -355,10 +354,7 @@
       return `${h}:${pad(m)}`;
     }
 
-    function getManualDurationMinutes() {
-      const [h, m] = durationInput.value.split(":").map(Number);
-      return h * 60 + m;
-    }
+    
 
     function getFinishInfo(now = new Date()) {
       const [finishHour, finishMinute] = finishTimeInput.value.split(":").map(Number);
@@ -376,9 +372,14 @@
     }
 
     function updateTimeSummary(info) {
-      nowDisplay.textContent = `${pad(info.now.getHours())}:${pad(info.now.getMinutes())}`;
-      finishDisplay.textContent = `${info.dayLabel} ${pad(info.finish.getHours())}:${pad(info.finish.getMinutes())}`;
+      const nowText = `${pad(info.now.getHours())}:${pad(info.now.getMinutes())}`;
+      const finishText = `${pad(info.finish.getHours())}:${pad(info.finish.getMinutes())}`;
+
+      nowDisplay.textContent = nowText;
+      finishDisplay.textContent = `${info.dayLabel} ${finishText}`;
     }
+
+    
 
     function showButtonFeedback() {
       calcButton.classList.add("calculating");
@@ -407,9 +408,7 @@
     function calculate() {
       clearMessages();
 
-      const selectedMenu = menuInput.value;
-      const menu = menus[selectedMenu];
-      const durationMinutes = selectedMenu === "other" ? getManualDurationMinutes() : menu.minutes;
+      
       const finishInfo = getFinishInfo();
       const minutesUntilFinish = finishInfo.minutesUntilFinish;
       const maxReservationMinutes = 13 * 60;
@@ -417,11 +416,7 @@
       updateTimeSummary(finishInfo);
       showButtonFeedback();
 
-      if (menu && !menu.reservable) {
-        danger.textContent = "このMenuは本体の予約対象外です。";
-        danger.classList.add("show");
-        return;
-      }
+      
 
       if (minutesUntilFinish > maxReservationMinutes) {
         danger.textContent = `${finishInfo.dayLabel} ${pad(finishInfo.finish.getHours())}:${pad(finishInfo.finish.getMinutes())} は現在から${minutesToTime(minutesUntilFinish)}後です。予約上限13:00を超えています。`;
@@ -429,20 +424,12 @@
         return;
       }
 
-      if (minutesUntilFinish < durationMinutes) {
-        danger.textContent = `所要時間${minutesToTime(durationMinutes)}に対して、希望時刻まで${minutesToTime(minutesUntilFinish)}しかありません。`;
-        danger.classList.add("show");
-        return;
-      }
+      
 
       resultTime.textContent = minutesToTime(minutesUntilFinish);
+      
       result.classList.add("show");
       flashResult();
-
-      if (minutesUntilFinish % 10 !== 0) {
-        warning.textContent = "分の長押しは10分単位です。最後は短押しで合わせてください。";
-        warning.classList.add("show");
-      }
     }
 
     function runTests() {
@@ -451,6 +438,8 @@
       console.assert(minutesToTime(0) === "0:00", "minutesToTime: 0分");
       console.assert(minutesToTime(65) === "1:05", "minutesToTime: 65分");
       console.assert(minutesToTime(780) === "13:00", "minutesToTime: 13時間");
+
+      
 
       const originalFinishTime = finishTimeInput.value;
       finishTimeInput.value = "07:00";
@@ -468,10 +457,7 @@
       finishTimeInput.value = originalFinishTime;
     }
 
-    menuInput.addEventListener("change", () => {
-      manualDuration.style.display = menuInput.value === "other" ? "block" : "none";
-      calculate();
-    });
+    
 
     quickButtons.forEach((button) => {
       button.addEventListener("click", () => {
@@ -481,7 +467,7 @@
     });
 
     finishTimeInput.addEventListener("change", calculate);
-    durationInput.addEventListener("change", calculate);
+    
     calcButton.addEventListener("click", calculate);
 
     runTests();
